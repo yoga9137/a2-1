@@ -30,7 +30,12 @@ def ask(label: str, parse: Callable[[str], T]) -> T:
 def one_line(text: str) -> str:
     return " ".join(text.split())
 
-
+"""
+@ 기호는 '데코레이터(Decorator)'를 뜻하며,
+기존 함수(cmd_add)를 수정하지 않고 앞뒤에 공통 기능(에러 처리, 실행 로그 기록 등)을 감싸서 추가하는 문법.
+즉, 데코레이터가 실제로 하는 일은 아래와 같다.
+cmd_add = handle_errors(log_execution(cmd_add))
+"""
 @handle_errors
 @log_execution
 def cmd_add(args: argparse.Namespace, service: BudgetService) -> int:
