@@ -63,6 +63,8 @@ options:
 
 ## 🗂️ 주요 명령
 
+실행 예시 (`examples/import.csv`를 가져온 뒤)
+
 ```bash
 # 1. 거래 추가(add).대화형 입력.
 jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app add
@@ -120,43 +122,90 @@ jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app summary --month 2026-12 --
 2) food 102,000원
 3) transport 40,000원
 
-# 카테고리 관리(category).
-python -m budget_app category list                                # add, remove도 있음
+# 6. 카테고리 관리(category).(add,list,remove).
+python -m budget_app category list                                
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app category list
+- food
+- transport
+- rent
+- salary
+- etc
+- game
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app category add
+카테고리명: 취미 
+[저장 완료] category=취미
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app category remove
+카테고리명: game
+[오류] 사용 중인 카테고리는 삭제할 수 없습니다: game
+[힌트] search --category game 로 찾아 update 로 카테고리를 먼저 바꾸세요.
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app category remove
+카테고리명: etc
+[삭제 완료] category=etc
 
+# 7. 거래 수정(update).(id는 대소문자 구분, 옵션 방식으로 고정).
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app update --id tx-000007 --memo 12월급여
+[오류] 없는 데이터입니다: tx-000007
+[힌트] python -m budget_app list 로 id를 확인하세요.
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app update --id TX-000007 --memo 12월급여
+[수정 완료] id=TX-000007
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app list
+id        | 날짜       | 타입    | 카테고리     |          금액 | 메모
+--------------------------------------------------------------------
+TX-000011 | 2028-12-27 | expense | game         |        50,000 | LOL #임비
+TX-000001 | 2026-12-28 | expense | food         |        12,000 | 짬뽕 #점심식비
+TX-000002 | 2026-12-27 | income  | salary       |       300,000 | 강사비 #초등학교
+TX-000010 | 2026-12-15 | expense | food         |        45,000 | 장보기, 과일 #meal #home
+TX-000006 | 2026-12-15 | expense | food         |        45,000 | 장보기, 과일 #meal #home
+TX-000009 | 2026-12-12 | expense | transport    |        20,000 | 교통카드 충전
+TX-000005 | 2026-12-12 | expense | transport    |        20,000 | 교통카드 충전
+TX-000008 | 2026-12-05 | expense | rent         |       150,000 | 월세 #fixed
+TX-000004 | 2026-12-05 | expense | rent         |       150,000 | 월세 #fixed
+TX-000007 | 2026-12-01 | income  | salary       |     3,000,000 | 12월급여
 
+# 8. 거래 삭제(delete).
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app delete --id TX-000004
+[삭제 완료] id=TX-000004
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app list
+id        | 날짜       | 타입    | 카테고리     |          금액 | 메모
+--------------------------------------------------------------------
+TX-000011 | 2028-12-27 | expense | game         |        50,000 | LOL #임비
+TX-000001 | 2026-12-28 | expense | food         |        12,000 | 짬뽕 #점심식비
+TX-000002 | 2026-12-27 | income  | salary       |       300,000 | 강사비 #초등학교
+TX-000010 | 2026-12-15 | expense | food         |        45,000 | 장보기, 과일 #meal #home
+TX-000006 | 2026-12-15 | expense | food         |        45,000 | 장보기, 과일 #meal #home
+TX-000009 | 2026-12-12 | expense | transport    |        20,000 | 교통카드 충전
+TX-000005 | 2026-12-12 | expense | transport    |        20,000 | 교통카드 충전
+TX-000008 | 2026-12-05 | expense | rent         |       150,000 | 월세 #fixed
+TX-000007 | 2026-12-01 | income  | salary       |     3,000,000 | 12월급여
 
+# 9. 가져오기/내보내기(import/export).
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app import --from ./examples/import.csv 
+[완료] imported=6, skipped=0
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app export --out ./examples/export.csv --month 2026-12
+[완료] examples/export.csv (6 records)
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ ls -l ./examples/
+total 8
+-rw-r--r-- 1 jmhwang jmhwang 360 Dec 28 18:24 export.csv
+-rw-r--r-- 1 jmhwang jmhwang 360 Dec 28 18:21 import.csv
 
+# 10. 추가 조건(최종 결과물의 필수 구성).
 
+# 1) 데이터는 3개 이상 파일로 영구 저장됨.
+jmhwang@DESKTOP-G3J6LO3:~/a2-1/data$ ls -l
+total 20
+-rw-r--r-- 1 jmhwang jmhwang 2617 Dec 28 17:44 budget.log
+-rw------- 1 jmhwang jmhwang   40 Dec 28 16:48 budgets.jsonl
+-rw------- 1 jmhwang jmhwang  127 Dec 28 17:35 categories.jsonl
+-rw------- 1 jmhwang jmhwang   13 Dec 28 16:39 sequence.jsonl
+-rw------- 1 jmhwang jmhwang 1292 Dec 28 17:43 transactions.jsonl
 
-python -m budget_app update --id TX-000001 --amount 12000         # 옵션 방식으로 고정
-python -m budget_app delete --id TX-000001
-
-python -m budget_app import --from examples/import.csv
-python -m budget_app export --out export.csv --month 2024-01
-python -m budget_app backup                                       # 보너스
-python -m budget_app recurring add --day 25 --type income --category salary --amount 3000000
-python -m budget_app recurring apply --month 2024-02              # 두 번 실행해도 한 번만 생성
+# 2) README.md에 실행 방법, 저장 파일 위치/형식, 주요 명령 예시,
+# import/export CSV 파일의 스키마가 포함되어 있습니다.
 ```
 
-실행 예시 (`examples/import.csv`를 가져온 뒤):
+## 🗂️ 저장 파일 위치 및 형식
 
-```text
-$ python -m budget_app summary --month 2024-01
-총 수입: 3,000,000원
-총 지출: 215,000원
-잔액: 2,785,000원
-예산: 200,000원 (사용률 107.5%)
-[경고] 예산을 15,000원 초과했습니다.
-
-지출 TOP 3
-1) rent 150,000원
-2) food 45,000원
-3) transport 20,000원
-```
-
-## 🗂️ 저장 파일
-
-기본 위치는 `./data`이고 `--data-dir <폴더>`로 바꾼다. 형식은 JSONL(한 줄에 JSON 하나)이다.
+기본 위치는 `./data`이고 `--data-dir <폴더>`로 바꾼다. 형식은 JSONL(한 줄에 JSON 하나) 입니다.
 
 | 파일 | 내용 |
 | --- | --- |
@@ -180,19 +229,48 @@ $ python -m budget_app summary --month 2024-01
 
 가져올 때 잘못된 행은 이유를 알리고 건너뛴다. 같은 파일을 두 번 가져오면 두 번 등록된다.
 
+## 🗂️ 보너스 과제.
+
+```bash
+# 1) 백업 기능.
+# backup 실행 시 타임스탬프가 포함된 백업 파일을 생성.
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app backup
+[완료] data/backups/20261228-182813-004158
+
+# 2) 반복 내역 기능.
+# 월급/월세처럼 반복되는 내역을 등록하고, 특정 월에 자동 생성.
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app recurring add --day 25 --type expense --category salary --amount 150000
+[저장 완료] id=RC-001
+
+# 특정 월에 자동 생성.(두 번 실행해도 한 번만 생성).
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app recurring apply --month 2026-11 
+[완료] 2026-11 반복 내역 1건 생성
+jmhwang@DESKTOP-G3J6LO3:~/a2-1$ python3 -m budget_app list
+id        | 날짜       | 타입    | 카테고리     |          금액 | 메모
+--------------------------------------------------------------------
+TX-000001 | 2026-12-28 | expense | food         |        12,000 | 짬뽕 #점심식비
+TX-000002 | 2026-12-27 | income  | salary       |       300,000 | 강사비 #초등학교
+TX-000003 | 2026-12-15 | expense | food         |        45,000 | 장보기, 과일 #meal #home
+TX-000004 | 2026-12-12 | expense | transport    |        20,000 | 교통카드 충전
+TX-000005 | 2026-12-10 | expense | rent         |       250,000 | 월세 #자취방
+TX-000006 | 2026-12-01 | income  | salary       |     3,000,000 | 12월급여
+TX-000007 | 2026-11-25 | expense | etc          |       150,000 | #recurring:RC-001
+```
+
 ## 🗂️ 폴더 구조
 
 ```text
 a2-1
 ├── budget_app/
-│   ├── cli.py         # 명령 해석, 대화형 입력
-│   ├── services.py    # 업무 규칙(요약, 예산, 반복, CSV)
-│   ├── storage.py     # 파일 읽기·쓰기
-│   ├── models.py      # 데이터 구조와 값 검증
-│   ├── decorators.py  # 오류 처리, 실행 기록
-│   ├── formatter.py   # 표 정렬
-│   ├── errors.py
-│   └── __main__.py
+│   ├── cli.py          # 명령 해석, 대화형 입력(실제 main)
+│   ├── services.py     # 업무 규칙(요약, 예산, 반복, CSV)
+│   ├── storage.py      # 파일 읽기·쓰기
+│   ├── models.py       # 데이터 구조와 값 검증
+│   ├── decorators.py   # 오류 처리, 실행 기록
+│   ├── formatter.py    # 표 정렬
+│   ├── errors.py       # 오류, 힌트 보여줌
+│   └── __main__.py     # main 실행.
+│
 ├── examples/import.csv
 └── tests/test_budget_app.py
 ```
@@ -232,10 +310,6 @@ a2-1
 
 `search(self, filters: Filters) -> Iterator[Transaction]`만 봐도 무엇을 넣고 무엇을 받는지 안다. 결과가 리스트가 아니라 한 번만 순회할 수 있는 값이라는 점도 드러난다.
 
-## 🗂️ AI 활용
-
-코드, 스크립트, 문서의 초안을 AI(Claude)로 작성했다. 제출 전에 직접 실행하고 이해한 내용으로 고친다.
-
 ## 🗂️ IT 전문 용어 정리
 
 이 미션에 나오는 용어를 처음 보는 사람도 이해할 수 있게 풀어 썼다.
@@ -254,3 +328,7 @@ a2-1
 | dataclass | 여러 값을 묶는 클래스를 짧게 만들 수 있게 해 주는 파이썬 기능이다. |
 | 원자적 교체 | 작업이 전부 끝나거나 전혀 일어나지 않게 하는 방법이다. 새 파일을 다 쓴 뒤 한 번에 바꿔치기해 중간에 깨지는 일을 막는다. |
 | 종료 코드 | 프로그램이 끝나면서 남기는 숫자다. 0은 정상, 0이 아닌 값은 오류를 뜻한다. |
+
+## 🗂️ AI 활용
+
+코드, 스크립트, 문서의 초안을 AI(Claude)로 작성했습니다.
