@@ -329,6 +329,180 @@ a2-1
 | 원자적 교체 | 작업이 전부 끝나거나 전혀 일어나지 않게 하는 방법이다. 새 파일을 다 쓴 뒤 한 번에 바꿔치기해 중간에 깨지는 일을 막는다. |
 | 종료 코드 | 프로그램이 끝나면서 남기는 숫자다. 0은 정상, 0이 아닌 값은 오류를 뜻한다. |
 
+<br>
+<br>
+
+# 🚀 파이썬 가계부 콘솔 프로그램 핵심 개념 정리
+
+세 가지 핵심 요구사항(**제너레이터 스트리밍 처리**, **데코레이터 공통 기능 분리**, **타입 힌트 계약 명시**)은 실무에서도 코드 품질과 성능을 높이기 위해 가장 중요하게 다루는 파이썬 패턴입니다.
+
+
+## 🗂️ 1. 제너레이터로 스트리밍 처리하기
+
+> **"책을 통째로 외우지 않고, 한 줄씩 손가락으로 짚어가며 읽기"**
+
+* **왜 쓰나요?**
+  * 보통 `f.readlines()`로 파일을 읽으면 가계부 내역이 100만 건일 때 **100만 건을 한꺼번에 메모리(RAM)에 올립니다.** 데이터가 커지면 프로그램이 느려지거나 뻗을 수 있습니다.
+
+* **어떻게 동작하나요?**
+  * `return` 대신 **`yield`** 키워드를 사용하면, 요청할 때마다 파일에서 **딱 1줄씩만 읽어 반환하고 잠시 멈춥니다.** 메모리를 거의 쓰지 않아 대용량 파일도 가볍게 처리할 수 있습니다.
+
+```python
+import json
+from typing import Iterator
+
+#######################################
+# 제너레이터(yield) 사용 예시.
+######################################## 
+
+# 출력값으로 딕셔너리(dict)들을 하나씩 꺼낼 수 있는 반복자(Iterator)객체를 반환.
+def read_budget_stream(filepath: str) -> Iterator[dict]:
+    with open(filepath, "r", encoding="utf-8") as f:
+        for line in f:
+            # 전체를 리스트에 담지 않고, 한 줄씩 파싱해서 즉시 전달(yield).
+            # 즉, 변환된 dict 1개를 호출한 쪽(for문)에 즉시 건네주고, 다음 줄 요청이 올 때까지 여기서 잠시 멈춥니다.
+            yield json.loads(line.strip())
+
+# 사용할 때: 한 줄씩 꺼내서 '식비'만 필터링
+for item in read_budget_stream("budget.jsonl"):
+    if item["category"] == "식비":
+        print(item)
+
+#######################################
+# 일반함수(return) 사용 예시.
+#######################################
+def read_budget_all(filepath: str) -> list[dict]:
+    items = []  # 1. 모든 데이터를 담을 빈 리스트 생성 (메모리 차지 시작)
+    with open(filepath, "r", encoding="utf-8") as f:
+        for line in f:
+            # 2. 파일 끝까지 읽으면서 리스트에 전부 쌓아둠
+            items.append(json.loads(line.strip()))
+            
+    # 3. 파일 읽기가 완전히 끝난 뒤, 전체 리스트를 한 번에 반환
+    return items
+
+# 사용할 때: 이미 메모리에 다 올라온 전체 리스트를 순회하며 출력
+all_items = read_budget_all("budget.jsonl")
+for item in all_items:
+    if item["category"] == "식비":
+        print(item)
+```
+
+## 🗂️ 2. 데코레이터로 공통 기능 분리하기
+
+> **데코레이터(Decorator)는 기존 함수의 코드를 직접 수정하지 않고, 함수 실행 전후에 공통 기능(로그 기록, 에러 처리, 시간 측정 등)을 '포장지'처럼 감싸서 덧붙이는 파이썬 문법입니다.**
+
+* **왜 쓰나요?**
+  * `add`, `list`, `search`, `summary` 등 모든 기능마다 `try-except`(에러 처리)나 `time.time()`(실행 시간 측정) 코드를 똑같이 복사해서 넣으면 코드가 지저분해집니다.
+
+* **어떻게 동작하나요?**
+  * 공통 기능을 함수로 따로 만들어 두고, 원래 함수 위에 **`@데코레이터이름`** 딱 한 줄만 붙이면 실행 전후에 알아서 부가 기능을 수행해 줍니다.
+
+1. 쉬운 비유: 선물 포장지 🎁
+
+• 알맹이(원래 함수): add_budget() (가계부 내역을 파일에 저장하는 핵심 기능)
+
+• 포장지(데코레이터): @log_execution (함수가 시작될 때와 끝날 때 로그를 남기는 기능)
+
+선물 내용물(가계부 저장 로직)은 전혀 건드리지 않은 채, 겉에 포장지(@log_execution)만 씌워서 기능이 업그레이드된 새로운 함수를 만드는 원리입니다.
+
+2. 데코레이터가 없다면 생기는 문제 (Before)
+
+가계부의 add, search, summary 기능마다 실행 로그와 에러 처리를 넣으려면 똑같은 코드를 매번 복사·붙여넣기 해야 합니다.
+
+```python
+# 나쁜 예: 핵심 로직보다 부가 코드(try-except, print)가 더 길고 중복됨
+def add_item(item: dict):
+    print("[LOG] add_item 시작")
+    try:
+        # 실제 핵심 로직 (단 1줄)
+        save_to_file(item)
+    except Exception as e:
+        print(f"[ERROR] 오류 발생: {e}")
+    print("[LOG] add_item 종료")
+
+def search_item(keyword: str):
+    print("[LOG] search_item 시작")
+    try:
+        # 실제 핵심 로직
+        find_in_file(keyword)
+    except Exception as e:
+        print(f"[ERROR] 오류 발생: {e}")
+    print("[LOG] search_item 종료")
+```
+
+3. 데코레이터로 분리한 후 (After)
+
+공통 기능을 decorators.py 같은 곳에 한 번만 만들어 두고, 필요한 함수 위에 @데코레이터이름만 붙입니다.
+
+```python
+import functools
+
+# 1. 데코레이터 정의 (공통 포장지 만들기)
+def handle_and_log(func):
+    @functools.wraps(func)  # 원래 함수의 이름과 설명을 유지해주는 안전장치
+    def wrapper(*args, **kwargs):
+        print(f"[LOG] '{func.__name__}' 실행 시작")
+        try:
+            # 원래 함수 실행 (전달받은 인자 *args, **kwargs를 그대로 넘겨줌)
+            result = func(*args, **kwargs)
+            print(f"[LOG] '{func.__name__}' 실행 완료")
+            return result
+        except Exception as e:
+            print(f"[ERROR] '{func.__name__}' 실행 중 오류: {e}")
+            return None
+    return wrapper
+
+# 2. 데코레이터 적용 (핵심 로직만 깔끔하게 남음)
+@handle_and_log
+def add_item(item: dict):
+    save_to_file(item)
+
+@handle_and_log
+def search_item(keyword: str):
+    find_in_file(keyword)
+```
+
+## 🗂️ 3. 타입 힌트로 함수와 데이터 구조의 계약 명확히 하기
+
+> **"택배 상자 겉면에 '취급주의 / 유리컵 2개'라고 명확히 적어두는 라벨"**
+
+* **왜 쓰나요?**
+  * 파이썬은 변수에 아무 타입이나 넣을 수 있어 편리하지만, 나중에 코드를 다시 볼 때 *"이 함수에 `amount`를 숫자로 넣어야 하나, 문자로 넣어야 하나?"* 헷갈리기 쉽습니다.
+
+* **어떻게 동작하나요?**
+  * **매개변수와 반환값의 자료형(`int`, `str` 등)**, 그리고 가계부 한 건이 어떤 모양인지(**`TypedDict`나 `dataclass`**) 코드에 명시해 두는 약속(계약)입니다. 에디터(VS Code 등)가 자동완성과 오타 검사를 해줘 실수를 크게 줄여줍니다.
+
+```python
+from typing import TypedDict
+
+# 1. 데이터 구조의 계약: 가계부 한 줄은 반드시 이 키와 타입을 가짐
+class budgetItem(TypedDict):
+    date: str       # 예: "2026-12-29"
+    category: str   # 예: "식비"
+    amount: int     # 예: 12000 (문자열이 아닌 정수임을 명시)
+
+# 2. 함수의 계약: budgetItem을 받아서 성공 여부(bool)를 돌려줌
+def add_item(item: budgetItem) -> bool:
+    # item["amount"]가 int라는 확신을 가지고 바로 계산 가능
+    if item["amount"] <= 0:
+        return False
+    return True
+```
+
+## 💡 세 가지가 합쳐지면 어떻게 보이나요?
+
+가계부 검색 함수 하나를 작성할 때 세 가지 개념이 아래처럼 깔끔하게 어우러집니다.
+
+```python
+@handle_errors      # 2. 데코레이터: 에러 나면 알아서 잡아줌
+@measure_time       # 2. 데코레이터: 검색 속도 자동 측정
+def search_by_category(filepath: str, target: str) -> Iterator[budgetItem]:  # 3. 타입 힌트
+    for item in read_budget_stream(filepath):  # 1. 제너레이터: 한 줄씩 스트리밍
+        if item["category"] == target:
+            yield item
+```
+
 ## 🗂️ AI 활용
 
 코드, 스크립트, 문서의 초안을 AI(Claude)로 작성했습니다.
