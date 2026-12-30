@@ -288,12 +288,27 @@ def build_parser() -> argparse.ArgumentParser:
     action("apply", "해당 월의 거래 생성").add_argument("--month", type=MONTH, required=True, metavar="YYYY-MM")
     return parser
 
-
+"""
+파이썬에서 함수 위에 붙는 @이름 문법을 데코레이터(Decorator)라고 부릅니다.
+핵심 역할: main 함수의 원래 코드를 직접 수정하지 않고, 앞뒤에 공통 기능(여기서는 에러 처리)을 자동으로 감싸주는 장치.
+# @ 문법(데코레이터(Decorator))을 사용한 경우.
 @handle_errors
+def main(...):
+    ...
+
+# 실제 파이썬 내부에서 동작하는 원리.(C언어에서 함수포인트 개념).
+main = handle_errors(main)
+"""
+@handle_errors
+# -> int: 함수 실행이 끝나면 종료 상태 코드(0: 정상 종료, 1 이상: 오류 종료)를 정수로 반환한다는 타입 힌트.
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     args.data_dir.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(args.data_dir / "budget.log", encoding="utf-8")
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True,
                         format="%(asctime)s %(levelname)s %(message)s")
+
+    # 데이터 디렉터리 경로를 넘겨 BudgetService 객체를 생성하고,
+    # 사용자가 입력한 서브 커맨드(예:등록, 조회, 삭제 등)에
+    # 연결된 처리 함수(args.handler)를 실행한 뒤 그 결과 코드(int)를 반환합니다.
     return args.handler(args, BudgetService(args.data_dir))
