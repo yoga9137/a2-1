@@ -19,6 +19,33 @@ from .services import BudgetService, month_range
 T = TypeVar("T")
 
 
+
+"""
+* 한눈에 보는 ask 함수의 장점
+
+• 중복 코드 제거: cmd_add에서 6개의 항목을 입력받을 때마다 매번 while문과 try-except를
+  6번씩 적지 않고 ask(...) 한 줄씩만 호출하면 됩니다.
+  
+• 관심사 분리: ask는 "반복 질문과 에러 출력"만 담당하고,
+  실제 데이터 규칙 검증은 각 parse_* 함수가 담당하도록 역할을 깔끔하게 나누었습니다.
+"""
+
+"""
+ask 함수는 사용자에게 값을 입력받아 지정된 검증 함수(parse)로 검사하고, 
+형식이 틀려 AppError가 발생하면 오류 메시지와 힌트를 출력한 뒤, 
+올바른 값이 들어올 때까지 무한 반복해서 다시 질문하는 범용 입력 도우미(헬퍼) 함수입니다.
+
+• label: str: 터미널 화면에 띄울 질문 안내 문구입니다. (예: "날짜(YYYY-MM-DD)", "금액(양수)")
+
+• parse: Callable[[str], T]: "문자열(str) 1개를 입력받아 T 타입의 결과물을 돌려주는 함수"를 인자로 받겠다는 뜻입니다.
+	• Callable: 호출 가능한 객체(함수)를 의미하는 typing 모듈의 타입 힌트입니다.
+	• [[str], T]: 대괄호 안의 [str]은 매개변수 타입, 뒤의 T는 반환값 타입을 뜻합니다.
+ 
+• -> T (제네릭 타입 TypeVar): parse 함수가 돌려주는 결과 타입 그대로 ask 함수의 최종 반환 타입이 된다는 의미입니다.
+	• models.parse_amount를 넘기면 T가 int가 되어 숫자를 반환합니다.
+	• models.parse_tags를 넘기면 T가 list[str]이 되어 문자열 리스트를 반환합니다.
+	• 이처럼 한 가지 타입에 고정되지 않고 전달받는 함수에 맞춰 유연하게 타입을 추론해 줍니다.
+"""
 def ask(label: str, parse: Callable[[str], T]) -> T:
     """올바른 값이 들어올 때까지 다시 묻는다."""
     while True:
@@ -31,15 +58,42 @@ def ask(label: str, parse: Callable[[str], T]) -> T:
 def one_line(text: str) -> str:
     return " ".join(text.split())
 
+
+"""
+cmd_add 함수는 터미널에서 사용자에게 가계부 내역(날짜, 타입, 카테고리, 금액, 메모, 태그)을 하나씩 질문해 검증받은 뒤,
+BudgetService를 통해 실제 데이터로 저장하고 완료 메시지와 정상 종료 코드(0)를 반환하는 CLI 실행 함수입니다.
+"""
+
 """
 @ 기호는 '데코레이터(Decorator)'를 뜻하며,
 기존 함수(cmd_add)를 수정하지 않고 앞뒤에 공통 기능(에러 처리, 실행 로그 기록 등)을 감싸서 추가하는 문법.
 즉, 데코레이터가 실제로 하는 일은 아래와 같다.
 cmd_add = handle_errors(log_execution(cmd_add))
+
+• @handle_errors (바깥쪽 포장지)
+  cmd_add 실행 도중 잘못된 입력이나 파일 오류 등 예외(Exception)가 발생했을 때
+  프로그램이 비정상 종료(Traceback 출력)되지 않도록 가로채서 깔끔한 에러 메시지를 출력하고
+  종료 코드 1 등을 반환해 줍니다.
+  
+• @log_execution (안쪽 포장지)
+  함수가 실행되고 끝날 때 budget.log 파일에 실행 기록(로그)을 자동으로 남기는 역할을 합니다.
 """
 @handle_errors
 @log_execution
 def cmd_add(args: argparse.Namespace, service: BudgetService) -> int:
+    """
+    • args: argparse.Namespace: 앞서 main()에서 해석한 터미널 옵션들이 담긴 객체입니다.
+      (이 함수 본문에서는 args를 직접 쓰지 않지만, args.handler(args, service) 형태로 모든 cmd_* 함수를
+      똑같은 규격으로 호출하기 위해 자리를 맞춰 둔 것입니다.)
+    • service: BudgetService: 실제 데이터 저장 및 조회 로직을 담당하는 핵심 서비스 객체입니다.
+    • -> int: 함수 실행이 끝나면 종료 상태 코드(정수)를 반환한다는 의미입니다.
+    """
+    
+    """
+    ask(...)의 동작 원리: 터미널에 안내 문구를 띄워 사용자 입력을 받은 뒤,
+        두 번째 인자로 넘겨준 검증(파싱) 함수에 그 입력값을 넣어 실행합니다.
+        형식이 틀리면 에러를 잡아서 다시 입력하라고 재질문하고, 올바르면 변환된 값을 돌려줍니다.
+    """
     tx = service.add(
         date=ask("날짜(YYYY-MM-DD)", models.parse_date),
         type=ask("타입(income/expense)", models.parse_type),

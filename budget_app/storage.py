@@ -179,6 +179,7 @@ class CategoryStore:
         """카테고리 목록을 파일에 원자적으로 저장한다."""
         write_atomic(self.path, ({"name": name} for name in names))
 
+
 # 월별 예산 저장소.
 class BudgetStore:
     def __init__(self, folder: Path) -> None:
