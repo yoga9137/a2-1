@@ -106,7 +106,20 @@ def cmd_add(args: argparse.Namespace, service: BudgetService) -> int:
     return 0
 
 
+"""
+print_rows 함수는 전달받은 데이터(rows)를 표 형식의 줄(table(rows))로 하나씩 받아 화면에 출력하고, 
+만약 출력할 데이터가 하나도 없었다면 "데이터 없음"을 대신 출력한 뒤, 
+정상 종료 코드(0)를 반환하는 출력 전용 함수입니다.
+"""
 def print_rows(rows: Any) -> int:
+    """
+    * 왜 if not rows: 대신 empty = True 변수를 썼을까요?
+      이 코드에서 rows나 table(rows)가 일반 리스트(list)가 아니라 **제너레이터(Generator)**일 가능성이 높기 때문입니다.
+      • 제너레이터의 특징: 파일을 한 줄씩 읽어 스트리밍으로 넘겨주는 제너레이터는 len(rows)로
+        개수를 미리 셀 수 없고, if not rows:로 비어 있는지 확인해도 무조건 참(객체 자체는 존재함)으로 판별됩니다.
+      • 해결책 (empty 플래그 패턴): 일단 for문을 돌려보면서 실제로 루프 안으로 한 번이라도 들어갔는지를
+        empty = False로 체크하는 방식이 가장 안전하고 메모리를 아끼는 정석 패턴입니다.
+    """
     empty = True
     for line in table(rows):
         print(line)

@@ -14,6 +14,7 @@ from typing import Any
 코드 안에서는 storage.함수명() 형태로 사용합니다.
 """
 from . import storage
+
 """
 현재 파일과 같은 폴더(.)에 있는 errors.py 파일 안에서 AppError라는
 특정 클래스(사용자 정의 예외)만 콕 집어 가져옵니다.
@@ -29,8 +30,10 @@ from .errors import AppError
 from .models import (Filters, Recurring, Summary, Transaction, parse_amount, parse_date, parse_tags,
                      parse_type)
 
+
 # CSV 내보내기/가져오기 시 사용할 표준 열(헤더) 순서 정의.
 CSV_FIELDS = ("date", "type", "category", "amount", "memo", "tags")
+
 
 """
 'YYYY-MM' 형식의 월 문자열을 받아 해당 월의 (시작일, 마지막일) 튜플을 반환한다.
@@ -40,8 +43,11 @@ def month_range(month: str) -> tuple[str, str]:
     year, number = map(int, month.split("-"))
     return f"{month}-01", f"{month}-{calendar.monthrange(year, number)[1]:02d}"
 
-""" 가계부의 모든 핵심 기능과 검증 규칙을 총괄하는 서비스 클래스. """
-class BudgetService:
+
+"""
+가계부의 모든 핵심 기능과 검증 규칙을 총괄하는 서비스 클래스.
+"""
+class BudgetService:    
     def __init__(self, folder: Path) -> None:
         self.folder = folder
         # 각 도메인별 파일 저장소(Repository/Store) 초기화.
