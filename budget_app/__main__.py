@@ -1,8 +1,10 @@
 """python -m budget_app 으로 실행되는 진입점."""
 import sys
 
-# 현재 파일과 같은 폴더(패키지)에 있는 cli.py 파일에서 main이라는 함수를 가져옵니다.
-# 상위 폴더에서 -m 옵션(모듈 실행)으로 실행해야 합니다. (python -m budget_app)
+"""
+점(.)은 "현재 파일(__main__.py)이 속한 같은 budget_app 폴더(패키지) 내부" 를 뜻하므로
+cli.py 파일에서 main 이라는 함수를 가져옵니다.
+"""
 from .cli import main
 
 """

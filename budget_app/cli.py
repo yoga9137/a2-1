@@ -8,6 +8,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, NoReturn, TypeVar
 
+# 점(.)은 "현재 파일(cli.py)이 속한 같은 budget_app 폴더(패키지) 내부" 를 뜻함.
 from . import models, storage
 from .decorators import handle_errors, log_execution
 from .errors import AppError
@@ -299,16 +300,67 @@ def main(...):
 # 실제 파이썬 내부에서 동작하는 원리.(C언어에서 함수포인트 개념).
 main = handle_errors(main)
 """
+
+"""
+이 main 함수는 터미널에서 들어온 명령어를 해석하고, 로그 기록 환경을 준비한 뒤,
+실제 가계부 기능을 실행해 종료 코드(숫자)를 반환하는 프로그램의 총괄 지휘자(진입점)입니다.
+"""
+"""
+-> int: 함수 실행이 끝나면 종료 상태 코드(0: 정상 종료, 1 이상: 오류 종료)를
+        정수로 반환한다는 타입 힌트.
+"""
 @handle_errors
-# -> int: 함수 실행이 끝나면 종료 상태 코드(0: 정상 종료, 1 이상: 오류 종료)를 정수로 반환한다는 타입 힌트.
 def main(argv: list[str] | None = None) -> int:
+    """    
+    1단계: build_parser() (규칙판 만들기)
+    • 역할: 개발자가 cli.py 내부에 직접 정의한 함수입니다.
+    • 동작: 파이썬 표준 라이브러리인 argparse.ArgumentParser 객체를 생성하고,
+            프로그램이 알아들을 수 있는 명령어와 옵션 규칙을 모두 등록한 뒤 그 객체를 반환합니다.
+        • 예: "사용자가 add를 입력하면 amount(숫자)와 category(문자)를 받아야 해",
+        "--data-dir 옵션을 안 적으면 기본 경로(./data)를 써야 해" 등의 규칙이 세팅됩니다.
+
+    2단계: .parse_args(argv) (규칙대로 분석하고 검증하기)
+    • 역할: 1단계에서 만들어진 ArgumentParser 객체가 가진 기본 메서드입니다.
+    • 입력값(argv) 처리:
+        • argv가 None이면 (일반 실행 시): 파이썬이 자동으로 터미널 입력값(sys.argv[1:])을 가져옵니다.
+        • argv에 리스트가 들어오면 (테스트 실행 시): 예컨대 ["add", "5000", "식비"] 같은 리스트를 직접 분석합니다.
+    
+    3단계: 결과물
+    parse_args()가 모든 검증을 무사히 통과하면 argparse.Namespace라는
+    일종의 데이터 보관함(객체)을 반환해 args 변수에 저장합니다.
+    """
     args = build_parser().parse_args(argv)
+    
+    """
+    args.data_dir는 단순한 문자열(str)이 아니라 pathlib.Path 객체이고,
+    .mkdir(...) [표준 라이브러리 메서드]: pathlib.Path 객체의 폴더 생성 기능입니다.
+    """
     args.data_dir.mkdir(parents=True, exist_ok=True)
+    
+    """
+    pathlib.Path 객체는 슬래시(/) 연산자로 경로를 이어 붙일 수 있습니다.
+    지정된 데이터 폴더 안에 budget.log 파일 경로를 만듭니다.
+    """
     handler = logging.FileHandler(args.data_dir / "budget.log", encoding="utf-8")
+    
+    """
+    logging.basicConfig(...) [표준 라이브러리 함수]: 전체 로깅 시스템의 기본 설정을 확정합니다.
+    - level=logging.INFO: 일반 정보(INFO) 이상의 중요도를 가진 로그만 기록합니다.
+    - force=True: 기존에 다른 로깅 설정이 이미 잡혀 있더라도 무시하고 이 설정으로 강제 덮어씁니다.
+    - format=...: 로그가 기록될 때 시간 로그등급 메시지 형태로 줄을 맞추도록 지정합니다.
+    """
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True,
                         format="%(asctime)s %(levelname)s %(message)s")
 
-    # 데이터 디렉터리 경로를 넘겨 BudgetService 객체를 생성하고,
-    # 사용자가 입력한 서브 커맨드(예:등록, 조회, 삭제 등)에
-    # 연결된 처리 함수(args.handler)를 실행한 뒤 그 결과 코드(int)를 반환합니다.
+    """
+    1) BudgetService(args.data_dir) [사용자 정의 클래스]: 가계부의 핵심 비즈니스 로직(추가, 조회, 요약 등)을
+       담당하는 서비스 객체를 생성하면서 데이터 폴더 위치를 넘겨줍니다.
+    
+    2) args.handler(...) [사용자 정의 함수]: build_parser()에서 각 명령어(add, list 등)마다 
+       미리 연결해 둔 처리 함수(예: cmd_add, cmd_list)를 꺼내 실행합니다.
+    
+    3) return: 실행된 명령어 처리 함수가 돌려준 종료 코드(정수 int)를
+       그대로 main 함수의 최종 결과로 반환합니다.
+       (이 값이 __main__.py의 sys.exit(main())으로 전달되어 터미널에 프로그램 종료 상태를 알립니다.)
+    """
     return args.handler(args, BudgetService(args.data_dir))
