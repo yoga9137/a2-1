@@ -5,3 +5,4 @@ date,type,category,amount,memo,tags
 2026-12-12,expense,transport,20000,교통카드 충전,
 2026-12-10,expense,rent,250000,월세,자취방
 2026-12-01,income,salary,1000000,12월급여,
+2026-12-99,expense,food,1000,잘못된 날짜 예시,

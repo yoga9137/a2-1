@@ -230,6 +230,14 @@ total 20
 
 가져올 때 잘못된 행은 이유를 알리고 건너뛴다. 같은 파일을 두 번 가져오면 두 번 등록된다.
 
+`examples/import.csv`의 마지막 행(`2026-12-99`)은 건너뛰기를 확인하려고 일부러 넣은 잘못된 날짜다. 위의 실행 예시는 이 행을 넣기 전의 기록이고, 지금 가져오면 아래처럼 나온다.
+
+```text
+$ python3 -m budget_app import --from examples/import.csv
+[건너뜀] 8행: 날짜 형식이 올바르지 않습니다 (YYYY-MM-DD).
+[완료] imported=6, skipped=1
+```
+
 ## 🗂️ 보너스 과제.
 
 ```bash

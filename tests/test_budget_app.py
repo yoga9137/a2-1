@@ -91,11 +91,11 @@ class CliTest(unittest.TestCase):
         sample = Path(__file__).parent.parent / "examples/import.csv"
         code, out, _ = self.run_cli("import", "--from", str(sample))
         self.assertEqual(code, 0)
-        self.assertIn("imported=4, skipped=1", out)
+        self.assertIn("imported=6, skipped=1", out)
         target = self.folder / "out.csv"
         self.assertEqual(self.run_cli("export", "--out", str(target))[0], 1)
-        self.assertIn("(4 records)", self.run_cli("export", "--out", str(target), "--month", "2024-01")[1])
-        self.assertIn("imported=4, skipped=0", self.run_cli("import", "--from", str(target))[1])
+        self.assertIn("(6 records)", self.run_cli("export", "--out", str(target), "--month", "2026-12")[1])
+        self.assertIn("imported=6, skipped=0", self.run_cli("import", "--from", str(target))[1])
         self.assertEqual(self.run_cli("import", "--from", "없는파일.csv")[0], 1)
 
     def test_recurring_is_idempotent_and_uses_last_day(self):
